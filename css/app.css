@@ -313,3 +313,8 @@ button.log.edit:hover span { text-decoration: underline; }
 .stat .l { text-align: left; padding-left: 12px; white-space: nowrap; }
 .stat input { width: 52px; height: 40px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; font-size: 16px; font-weight: 700; text-align: center; background: #fff; color: var(--ink); }
 .stat input:focus { border-color: var(--ink); outline: 0; }
+
+/* 전광판 서브 표시 */
+.board .srvmark { display: flex; align-items: center; justify-content: center; gap: .8vw; margin-top: 1.2vh; height: clamp(34px, 5vh, 64px); width: max-content; margin-left: auto; margin-right: auto; padding: 0 1.8vw; border-radius: 999px; background: #F5B301; color: #111827; font-size: clamp(18px, 2.6vw, 38px); font-weight: 900; }
+.board .srvmark i { width: .7em; height: .7em; border-radius: 50%; background: #111827; }
+.board .srvmark.off { background: transparent; }

@@ -623,3 +623,30 @@ test('소리와 시계 맞추기: 구간 시간이 다 되면 휘슬, 경기가 
   for (let i = 0; i < 4; i++) L.nextPart(g, grade, ctxAt(50000 + i));
   assert.deepEqual([g.status, g.buzz.k], ['done', 'end']);
 });
+
+test('서브 위치: 배드민턴은 점수 짝·홀로 오른쪽·왼쪽, 탁구는 몇 번째 서브, 배구는 점수 딴 쪽과 세트마다 번갈아', () => {
+  const mk = (sport) => { const grade = L.gradeFromSport(sport, 'x'); const g = { id: 'x', ...L.newGame('g', 1, 'ta', 'tb') }; L.start(g, grade, ctxAt(0)); return [g, grade]; };
+  const pt = (g, grade, team, now) => L.score(g, grade, ctxAt(now), team, 1, '');
+  // 배드민턴
+  let [g, grade] = mk('badminton');
+  assert.deepEqual(L.serveInfo(g, grade), { side: 'a', where: '오른쪽' });
+  pt(g, grade, 'a', 1); assert.deepEqual(L.serveInfo(g, grade), { side: 'a', where: '왼쪽' });
+  pt(g, grade, 'b', 2); assert.deepEqual(L.serveInfo(g, grade), { side: 'b', where: '왼쪽' });
+  pt(g, grade, 'b', 3); assert.deepEqual(L.serveInfo(g, grade), { side: 'b', where: '오른쪽' });
+  // 탁구
+  [g, grade] = mk('tabletennis');
+  assert.deepEqual(L.serveInfo(g, grade), { side: 'a', where: '1번째' });
+  pt(g, grade, 'b', 1); assert.deepEqual(L.serveInfo(g, grade), { side: 'a', where: '2번째' });
+  pt(g, grade, 'b', 2); assert.deepEqual(L.serveInfo(g, grade), { side: 'b', where: '1번째' });
+  // 배구
+  [g, grade] = mk('volley');
+  assert.equal(L.usesServe(grade), true);
+  assert.deepEqual(L.serveInfo(g, grade), { side: 'a', where: '' });
+  pt(g, grade, 'b', 1); assert.equal(L.server(g, grade), 'b');
+  pt(g, grade, 'a', 2); assert.equal(L.server(g, grade), 'a');
+  g.fs = 'b'; delete g.lp; assert.equal(L.server(g, grade), 'b');
+  g.cur = 1; assert.equal(L.server(g, grade), 'a', '2세트 첫 서브는 반대쪽');
+  // 서브를 알려 주지 않는 종목과 끝난 경기
+  assert.equal(L.serveInfo({ status: 'live', cur: 0 }, L.gradeFromSport('futsal', 'x')), null);
+  g.status = 'done'; assert.equal(L.serveInfo(g, grade), null);
+});

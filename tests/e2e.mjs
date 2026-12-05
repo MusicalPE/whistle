@@ -1100,8 +1100,15 @@ try {
     await btn(t, '첫 서브 바꾸기').click();
     await t.waitForSelector('text=서브 · 가람·나래');
     const pt = async (team) => { const before = await t.locator(`[data-score="${team}"]`).innerText(); await t.locator(`[data-act="gPlus"][data-team="${team}"]`).click(); await t.waitForFunction(([tm, v]) => document.querySelector(`[data-score="${tm}"]`).textContent !== v, [team, before]); };
-    await pt('a'); await pt('a');
-    await t.waitForSelector('text=서브 · 다온·라온');     // 2점마다 서브 교대
+    // 전광판: 서브하는 쪽 점수 아래에 서브 표시와 몇 번째 서브인지
+    await b.waitForFunction(() => { const m = document.querySelectorAll('.board .mid > div'); return m.length === 3 && /서브 · 1번째/.test(m[0].innerText) && !/서브/.test(m[2].innerText); });
+    await pt('a');
+    await t.waitForSelector('text=서브 · 가람·나래 (2번째)');
+    await b.waitForFunction(() => /서브 · 2번째/.test(document.querySelector('.board .mid > div').innerText));
+    await pt('a');
+    await t.waitForSelector('text=서브 · 다온·라온 (1번째)');     // 2점마다 서브 교대
+    await b.waitForFunction(() => { const m = document.querySelectorAll('.board .mid > div'); return /서브 · 1번째/.test(m[2].innerText) && !/서브/.test(m[0].innerText); });
+    await shot(b, '50b-board-serve');
     await pt('b'); await pt('b'); await pt('a'); await pt('a'); await pt('b'); await pt('b');   // 4:4 = 듀스(5점 세트)
     await t.waitForSelector('text=듀스입니다. 2점 차가 나야 세트가 끝납니다.');
     await pt('a');                                        // 5:4 아직 끝 아님

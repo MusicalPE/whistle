@@ -65,6 +65,8 @@ export const usesCards = (grade) => (grade.sport === 'soccer' || grade.sport ===
 // 배드민턴·탁구처럼 서브와 듀스를 따지는 세트제인지
 export const isRacket = (grade) => grade.format === 'sets' && (grade.sport === 'badminton' || grade.sport === 'tabletennis');
 const other = (side) => (side === 'a' ? 'b' : 'a');
+// 서브할 쪽을 알려 주는 종목: 배드민턴·탁구·배구
+export const usesServe = (grade) => grade.format === 'sets' && ['badminton', 'tabletennis', 'volley'].includes(grade.sport);
 
 // 지금 세트가 끝날 점수인지. 듀스를 쓰면 2점 차가 나야 하고, 상한 점수에 닿으면 1점 차로도 끝난다.
 export function setWon(g, grade) {
@@ -75,9 +77,22 @@ export function setWon(g, grade) {
   return a > b ? 'a' : 'b';
 }
 
+// 서브 위치 안내. 배드민턴: 서브하는 쪽 점수가 짝수면 오른쪽, 홀수면 왼쪽 코트. 탁구: 두 번 중 몇 번째 서브인지.
+export function serveInfo(g, grade) {
+  const side = server(g, grade);
+  if (!side) return null;
+  const a = Number((g.pa || [])[g.cur]) || 0, b = Number((g.pb || [])[g.cur]) || 0;
+  if (grade.sport === 'badminton') return { side, where: (side === 'a' ? a : b) % 2 ? '왼쪽' : '오른쪽' };
+  if (grade.sport === 'tabletennis') {
+    const tp = Math.max(1, Number(grade.setPoints) || 11) - 1;
+    return { side, where: a >= tp && b >= tp ? '' : `${((a + b) % 2) + 1}번째` };
+  }
+  return { side, where: '' };
+}
+
 // 지금 서브할 쪽. 첫 서브(g.fs, 기본 a)에서 시작한다.
 export function server(g, grade) {
-  if (!isRacket(grade) || g.status !== 'live') return '';
+  if (!usesServe(grade) || g.status !== 'live') return '';
   const fs = g.fs === 'b' ? 'b' : 'a';
   const a = Number((g.pa || [])[g.cur]) || 0, b = Number((g.pb || [])[g.cur]) || 0;
   if (grade.serve === 'two') {
@@ -85,8 +100,10 @@ export function server(g, grade) {
     const turns = a >= tp && b >= tp ? tp + (a + b - 2 * tp) : Math.floor((a + b) / 2);
     return turns % 2 ? other(first) : first;
   }
-  // 배드민턴: 방금 점수를 딴 쪽이 서브. 세트 첫 서브는 앞 세트를 이긴 쪽.
+  // 배드민턴·배구: 방금 점수를 딴 쪽이 서브.
   if (g.lp === 'a' || g.lp === 'b') return g.lp;
+  // 배구: 세트 첫 서브는 세트마다 번갈아. 배드민턴: 앞 세트를 이긴 쪽.
+  if (grade.sport === 'volley') return g.cur % 2 ? other(fs) : fs;
   const prev = g.cur > 0 ? (Array.isArray(g.wins) ? g.wins : Object.values(g.wins || {}))[g.cur - 1] : '';
   return prev === 'a' || prev === 'b' ? prev : fs;
 }
@@ -398,8 +415,8 @@ export function score(g, grade, ctx, team, pts, pid, apid) {
   const arr = team === 'a' ? g.pa : g.pb;
   arr[g.cur] = Math.max(0, arr[g.cur] + pts);
   recount(g, grade);
-  if (pts > 0) { g.last = { team, at: ctx.now, by: ctx.uid || '' }; delete g.rest; if (isRacket(grade)) g.lp = team; }
-  else if (isRacket(grade)) delete g.lp;
+  if (pts > 0) { g.last = { team, at: ctx.now, by: ctx.uid || '' }; delete g.rest; if (usesServe(grade)) g.lp = team; }
+  else if (usesServe(grade)) delete g.lp;
   // 농구: 골이 들어가면 공격권이 상대에게 넘어가고 공격 제한 시간을 처음부터 센다.
   if (pts > 0 && usesShot(grade)) setPoss(g, grade, team === 'a' ? 'b' : 'a', ctx.now);
   if (!usesPicker(grade)) return [];
